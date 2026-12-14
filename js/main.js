@@ -9,7 +9,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initLightbox();
   initPortfolioLightbox();
   initImageProtection();
-  initPortfolioJump();
 });
 
 // Deterrent only — an image rendered in a browser can always be saved by a
@@ -21,17 +20,6 @@ function initImageProtection() {
   });
   document.addEventListener('dragstart', (e) => {
     if (e.target.tagName === 'IMG') e.preventDefault();
-  });
-}
-
-function initPortfolioJump() {
-  const select = document.querySelector('#portfolio-jump');
-  if (!select) return;
-
-  select.addEventListener('change', () => {
-    const target = select.value && document.querySelector(select.value);
-    if (target) target.scrollIntoView({ behavior: 'smooth' });
-    select.value = '';
   });
 }
 
