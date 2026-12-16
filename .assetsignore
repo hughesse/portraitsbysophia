@@ -1,0 +1,7 @@
+# Files that must never be served publicly, even though they sit in the
+# assets directory alongside the real site files. Same syntax as .gitignore.
+.git/
+.gitignore
+.DS_Store
+.claude/
+wrangler.jsonc
