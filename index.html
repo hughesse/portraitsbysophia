@@ -54,7 +54,7 @@
 </head>
 <body>
 
-  <a class="visually-hidden" href="#main">Skip to content</a>
+  <a class="visually-hidden skip-link" href="#main">Skip to content</a>
 
   <!-- ============ Header / Nav ============ -->
   <header class="site-header">
@@ -184,7 +184,7 @@
             <span class="section-label">Follow Along</span>
             <h2 class="section-heading">Latest on Instagram</h2>
           </div>
-          <a class="instagram-handle" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener">
+          <a class="instagram-handle" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="@sophia.e.portraits on Instagram (opens in new tab)">
             @sophia.e.portraits
           </a>
         </div>
@@ -196,22 +196,22 @@
           SnapWidget / Elfsight) wired up in js/main.js.
         -->
         <div class="instagram-grid reveal" id="instagram-feed">
-          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener">
+          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="View latest post on Instagram (opens in new tab)">
             <div class="img-placeholder"><span>IG</span></div>
           </a>
-          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener">
+          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="View latest post on Instagram (opens in new tab)">
             <div class="img-placeholder"><span>IG</span></div>
           </a>
-          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener">
+          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="View latest post on Instagram (opens in new tab)">
             <div class="img-placeholder"><span>IG</span></div>
           </a>
-          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener">
+          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="View latest post on Instagram (opens in new tab)">
             <div class="img-placeholder"><span>IG</span></div>
           </a>
-          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener">
+          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="View latest post on Instagram (opens in new tab)">
             <div class="img-placeholder"><span>IG</span></div>
           </a>
-          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener">
+          <a class="instagram-item" href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="View latest post on Instagram (opens in new tab)">
             <div class="img-placeholder"><span>IG</span></div>
           </a>
         </div>
@@ -239,14 +239,14 @@
         </a>
         <p>Warm, romantic, light-filled photography for weddings, couples, and graduates.</p>
         <div class="footer-social">
-          <a href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="Instagram">IG</a>
-          <a href="https://www.linkedin.com/in/sophia-hughes-059417199/" target="_blank" rel="noopener" aria-label="LinkedIn">in</a>
+          <a href="https://instagram.com/sophia.e.portraits" target="_blank" rel="noopener" aria-label="Instagram (opens in new tab)">IG</a>
+          <a href="https://www.linkedin.com/in/sophia-hughes-059417199/" target="_blank" rel="noopener" aria-label="LinkedIn (opens in new tab)">in</a>
           <a href="mailto:sophia@portraitsbysophia.com" aria-label="Email">@</a>
         </div>
       </div>
 
       <div class="footer-nav">
-        <h3 class="footer-heading">Explore</h3>
+        <h2 class="footer-heading">Explore</h2>
         <ul class="footer-links">
           <li><a href="index.html">Home</a></li>
           <li><a href="portfolio.html">Portfolio</a></li>
@@ -257,7 +257,7 @@
       </div>
 
       <div class="footer-contact">
-        <h3 class="footer-heading">Get in Touch</h3>
+        <h2 class="footer-heading">Get in Touch</h2>
         <ul class="footer-links">
           <li><a href="mailto:sophia@portraitsbysophia.com">sophia@portraitsbysophia.com</a></li>
           <li>Based in Louisville, KY</li>
@@ -267,19 +267,31 @@
 
     <div class="container footer-bottom">
       <p>&copy; 2026 Portraits by Sophia. All rights reserved.</p>
+      <p class="footer-legal-links">
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="accessibility.html">Accessibility Statement</a>
+        <button type="button" class="cookie-settings-link" id="cookie-settings-link">Cookie Settings</button>
+      </p>
     </div>
   </footer>
 
   <!-- ============ Lightbox ============ -->
-  <div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Instagram photo viewer" aria-hidden="true">
     <button class="lightbox-close" aria-label="Close">&times;</button>
     <img class="lightbox-image" src="" alt="" />
-    <a class="lightbox-view-link" href="#" target="_blank" rel="noopener">View on Instagram →</a>
+    <a class="lightbox-view-link" href="#" target="_blank" rel="noopener">View on Instagram <span aria-hidden="true">→</span><span class="visually-hidden"> (opens in new tab)</span></a>
+  </div>
+
+  <div class="cookie-banner" id="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookie consent" hidden>
+    <div class="cookie-banner-content">
+      <p>This site uses a couple of optional third-party features — site analytics and an Instagram feed — that aren't required for the site to work. You're welcome to accept or reject them.</p>
+      <div class="cookie-banner-actions">
+        <button type="button" class="btn btn-outline" id="cookie-reject">Reject</button>
+        <button type="button" class="btn btn-primary" id="cookie-accept">Accept</button>
+      </div>
+    </div>
   </div>
 
   <script src="js/main.js"></script>
-  <!-- Cloudflare Web Analytics -->
-  <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7242d2250ec743dc87cd0c3d5fe51c47"}'></script>
-  <!-- End Cloudflare Web Analytics -->
 </body>
 </html>

@@ -5,10 +5,10 @@ document.addEventListener('DOMContentLoaded', () => {
   initContactForm();
   initScrollReveal();
   initHeroParallax();
-  initInstagramFeed();
   initLightbox();
   initPortfolioLightbox();
   initImageProtection();
+  initCookieConsent();
 });
 
 // Deterrent only — an image rendered in a browser can always be saved by a
@@ -21,6 +21,94 @@ function initImageProtection() {
   document.addEventListener('dragstart', (e) => {
     if (e.target.tagName === 'IMG') e.preventDefault();
   });
+}
+
+// Cloudflare Web Analytics beacon token — injected only after consent (see
+// initCookieConsent below), never loaded as a static <script> tag.
+const CF_BEACON_TOKEN = '7242d2250ec743dc87cd0c3d5fe51c47';
+const COOKIE_CONSENT_KEY = 'cookie-consent'; // 'accepted' | 'rejected'
+
+/**
+ * Nothing non-essential (site analytics, the Instagram feed fetch, and the
+ * Instagram/third-party images it pulls in) runs until the visitor accepts,
+ * or has already accepted on a previous visit. Rejecting — or not deciding
+ * yet — just leaves the static Instagram placeholder tiles in place; the
+ * rest of the site works identically either way.
+ */
+function initCookieConsent() {
+  const banner = document.querySelector('#cookie-banner');
+  const acceptButton = document.querySelector('#cookie-accept');
+  const rejectButton = document.querySelector('#cookie-reject');
+  const settingsLink = document.querySelector('#cookie-settings-link');
+
+  const getConsent = () => {
+    try {
+      return window.localStorage.getItem(COOKIE_CONSENT_KEY);
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const setConsent = (value) => {
+    try {
+      window.localStorage.setItem(COOKIE_CONSENT_KEY, value);
+    } catch (error) {
+      // Private browsing / blocked storage — the banner will just reappear
+      // next visit, which is an acceptable fallback.
+    }
+  };
+
+  const showBanner = () => {
+    if (banner) banner.hidden = false;
+  };
+
+  const hideBanner = () => {
+    if (banner) banner.hidden = true;
+  };
+
+  const consent = getConsent();
+
+  if (consent === 'accepted') {
+    loadGatedFeatures();
+  } else if (consent !== 'rejected') {
+    showBanner();
+  }
+
+  if (acceptButton) {
+    acceptButton.addEventListener('click', () => {
+      setConsent('accepted');
+      hideBanner();
+      loadGatedFeatures();
+    });
+  }
+
+  if (rejectButton) {
+    rejectButton.addEventListener('click', () => {
+      const hadAccepted = getConsent() === 'accepted';
+      setConsent('rejected');
+      hideBanner();
+      // Scripts already injected this page load (e.g. the visitor had
+      // accepted, then reopened settings and changed their mind) can't be
+      // reliably torn down in place, so start fresh instead.
+      if (hadAccepted) window.location.reload();
+    });
+  }
+
+  if (settingsLink) {
+    settingsLink.addEventListener('click', showBanner);
+  }
+}
+
+function loadGatedFeatures() {
+  if (!document.querySelector('script[data-cf-beacon]')) {
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    script.setAttribute('data-cf-beacon', JSON.stringify({ token: CF_BEACON_TOKEN }));
+    document.body.appendChild(script);
+  }
+
+  initInstagramFeed();
 }
 
 // Re-jump to a URL hash target once everything (fonts, images) has
@@ -225,7 +313,7 @@ async function initInstagramFeed() {
           .replace(/"/g, '&quot;');
 
         return `
-          <a class="instagram-item" href="${post.permalink}" target="_blank" rel="noopener" aria-label="${label}" data-full="${fullImageUrl}">
+          <a class="instagram-item" href="${post.permalink}" target="_blank" rel="noopener" aria-label="${label} (opens in new tab)" data-full="${fullImageUrl}">
             <img src="${imageUrl}" alt="${label}" loading="lazy" />
           </a>
         `;
@@ -235,6 +323,43 @@ async function initInstagramFeed() {
     // Feed unreachable — leave the static placeholder grid in place.
     console.warn('Instagram feed could not be loaded:', error);
   }
+}
+
+/**
+ * Returns every element inside a container that can take keyboard focus,
+ * in DOM order — used to figure out the first/last stop for a focus trap.
+ */
+function getFocusableElements(container) {
+  const selector = 'a[href], button:not([disabled]), input:not([disabled]), ' +
+    'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  return Array.from(container.querySelectorAll(selector)).filter(
+    (el) => el.offsetParent !== null
+  );
+}
+
+/**
+ * Keeps Tab/Shift+Tab cycling inside an open modal instead of leaking focus
+ * out to the page behind it. Call the returned function on every keydown
+ * while the modal is open; it only acts on Tab.
+ */
+function trapTabKey(container) {
+  return (event) => {
+    if (event.key !== 'Tab') return;
+
+    const focusable = getFocusableElements(container);
+    if (!focusable.length) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 }
 
 /**
@@ -252,6 +377,8 @@ function initLightbox() {
   const lightboxImage = lightbox.querySelector('.lightbox-image');
   const closeButton = lightbox.querySelector('.lightbox-close');
   const viewLink = lightbox.querySelector('.lightbox-view-link');
+  const handleTabKey = trapTabKey(lightbox);
+  let triggerElement = null;
 
   document.addEventListener('click', (event) => {
     const item = event.target.closest('.instagram-item');
@@ -264,6 +391,7 @@ function initLightbox() {
     lightboxImage.src = item.dataset.full || img.src;
     lightboxImage.alt = img.alt;
     viewLink.href = item.href;
+    triggerElement = item;
     openLightbox();
   });
 
@@ -274,28 +402,35 @@ function initLightbox() {
   });
 
   document.addEventListener('keydown', (event) => {
+    if (!lightbox.classList.contains('is-open')) return;
     if (event.key === 'Escape') closeLightbox();
+    handleTabKey(event);
   });
 
   function openLightbox() {
     lightbox.classList.add('is-open');
     lightbox.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    closeButton.focus();
   }
 
   function closeLightbox() {
     lightbox.classList.remove('is-open');
     lightbox.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (triggerElement) {
+      triggerElement.focus();
+      triggerElement = null;
+    }
   }
 }
 
 /**
- * Full-screen portfolio viewer: clicking any photo in a portfolio
- * category grid opens a full-bleed lightbox that can step through every
- * photo on the page in order — arrow buttons, keyboard ← →, or a swipe
- * on touch devices — so browsing the actual work feels like flipping
- * through a book instead of scanning a grid.
+ * Full-screen portfolio viewer: clicking (or pressing Enter/Space on) any
+ * photo in a portfolio category grid opens a full-bleed lightbox that can
+ * step through every photo on the page in order — arrow buttons, keyboard
+ * ← →, or a swipe on touch devices — so browsing the actual work feels
+ * like flipping through a book instead of scanning a grid.
  */
 function initPortfolioLightbox() {
   const lightbox = document.querySelector('#portfolio-lightbox');
@@ -309,11 +444,19 @@ function initPortfolioLightbox() {
   const prevButton = lightbox.querySelector('.portfolio-lightbox-prev');
   const nextButton = lightbox.querySelector('.portfolio-lightbox-next');
   const counter = lightbox.querySelector('.portfolio-lightbox-counter');
+  const handleTabKey = trapTabKey(lightbox);
 
   let currentIndex = 0;
+  let triggerElement = null;
 
   images.forEach((img, index) => {
-    img.addEventListener('click', () => openLightbox(index));
+    img.addEventListener('click', () => openLightbox(index, img));
+    img.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openLightbox(index, img);
+      }
+    });
   });
 
   closeButton.addEventListener('click', closeLightbox);
@@ -329,6 +472,7 @@ function initPortfolioLightbox() {
     if (event.key === 'Escape') closeLightbox();
     if (event.key === 'ArrowRight') showNext();
     if (event.key === 'ArrowLeft') showPrev();
+    handleTabKey(event);
   });
 
   let touchStartX = 0;
@@ -342,18 +486,24 @@ function initPortfolioLightbox() {
     delta > 0 ? showPrev() : showNext();
   }, { passive: true });
 
-  function openLightbox(index) {
+  function openLightbox(index, sourceEl) {
     currentIndex = index;
+    triggerElement = sourceEl || null;
     renderImage();
     lightbox.classList.add('is-open');
     lightbox.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    closeButton.focus();
   }
 
   function closeLightbox() {
     lightbox.classList.remove('is-open');
     lightbox.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (triggerElement) {
+      triggerElement.focus();
+      triggerElement = null;
+    }
   }
 
   function showNext() {
